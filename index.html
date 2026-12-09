@@ -171,10 +171,10 @@ function trueno() {
 }
 
 /* ---------- Música ---------- */
-// Grabaciones reales con licencia Creative Commons 0 (los créditos están en el README)
+// Los créditos y licencias están en el README
 const CDN = "https://cdn.freesound.org/previews/";
 const MARIACHI = CDN + "177/177304_1441734-hq.mp3";          // Jarabe Tapatío
-let lista = [CDN + "219/219925_1661766-hq.mp3", CDN + "177/177562_1441734-hq.mp3"]; // La Bamba y La Guacamaya
+let lista = ["espera.m4a"];                                  // mezcla para la espera
 const pista = src => {
   const p = { a:new Audio(), v:0, intento:0, falla:false };
   p.a.preload = "none"; p.a.src = src; p.a.volume = 0;

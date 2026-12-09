@@ -18,11 +18,8 @@ Página para proyectar la noche del 31 de diciembre: https://pluisfernando.githu
 
 ## Música
 
-Grabaciones reales publicadas en Freesound con licencia [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/). Se reproducen desde Freesound, así que necesitan internet.
-
-- [La Bamba, mariachis en la Plaza Garibaldi](https://freesound.org/people/felix.blume/sounds/219925/), grabada por felix.blume
-- [La Guacamaya, Soneros del Tesechoacán](https://freesound.org/people/Lenguaverde/sounds/177562/), grabada por Lenguaverde
-- [Jarabe Tapatío, mariachi](https://freesound.org/people/Lenguaverde/sounds/177304/), grabado por Lenguaverde
+- **Espera** (`espera.m4a`): mezcla de [Bolero Ranchero Mexicano](https://pixabay.com/music/world-bolero-ranchero-mexicano-mexican-mariachi-music-1735/) y [Mexican Huapango Banda](https://pixabay.com/music/folk-mexican-huapango-banda-2715/), de JuliusH, bajo la [licencia de contenido de Pixabay](https://pixabay.com/service/license-summary/). Esa licencia no permite vender ni repartir las canciones por separado.
+- **Medianoche**: [Jarabe Tapatío](https://freesound.org/people/Lenguaverde/sounds/177304/), grabado por Lenguaverde, con licencia [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/). Se reproduce desde Freesound, así que necesita internet.
 
 ## Tecnología
 
