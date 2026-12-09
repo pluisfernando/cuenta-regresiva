@@ -65,6 +65,8 @@
 
 <div class="controles">
   <button id="b-sonido" type="button" aria-pressed="false">Activar sonido</button>
+  <button id="b-canciones" type="button">Poner mis canciones</button>
+  <input id="archivos" type="file" accept="audio/*" multiple hidden>
   <button id="b-pantalla" type="button">Pantalla completa</button>
   <button id="b-ensayo" type="button">Ver cómo será</button>
 </div>
@@ -99,6 +101,7 @@ let ultimoSegundo = null, ultimaUva = 0;
 
 function actualizar() {
   const e = estado();
+  musica(e);
   $("principal").classList.toggle("fiesta", e.fase === "fiesta");
   $("cuenta").hidden = e.fase !== "cuenta";
   $("gigante").hidden = e.fase !== "final";
@@ -133,7 +136,8 @@ function actualizar() {
     digitos("horas", Math.floor(s / 3600) % 24, "hora", "horas");
     digitos("minutos", Math.floor(s / 60) % 60, "minuto", "minutos");
     digitos("segundos", s % 60, "segundo", "segundos");
-    poner("nota", "Este aparato marca las " +
+    if (conSonido && espera.falla) poner("nota", "La música no cargó: revisa el internet o pon tus canciones");
+    else poner("nota", "Este aparato marca las " +
       new Date(ahora()).toLocaleTimeString("es-MX", { hour:"numeric", minute:"2-digit" }));
   }
   ultimoSegundo = s;
@@ -153,8 +157,9 @@ function tono(frec, dur, vol, tipo = "sine") {
 function tic() { if (conSonido) tono(740, .16, .22, "triangle"); }
 function campana() {
   if (!conSonido) return;
+  const fuerza = mariachi.falla || mariachi.a.paused ? 1 : .45;   // suave si ya toca el mariachi
   [[.5, 3.6, .16], [1, 3, .2], [1.19, 2.2, .11], [1.5, 1.8, .08], [2, 1.5, .09], [2.67, .9, .05], [4.1, .4, .03]]
-    .forEach(([r, d, v]) => tono(330 * r, d, v));
+    .forEach(([r, d, v]) => tono(330 * r, d, v * fuerza));
 }
 function trueno() {
   if (!conSonido) return;
@@ -163,6 +168,51 @@ function trueno() {
   const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
   s.buffer = b; f.type = "lowpass"; f.frequency.value = 420; g.gain.value = .22;
   s.connect(f).connect(g).connect(audio.destination); s.start();
+}
+
+/* ---------- Música ---------- */
+// Grabaciones reales con licencia Creative Commons 0 (los créditos están en el README)
+const CDN = "https://cdn.freesound.org/previews/";
+const MARIACHI = CDN + "177/177304_1441734-hq.mp3";          // Jarabe Tapatío
+let lista = [CDN + "219/219925_1661766-hq.mp3", CDN + "177/177562_1441734-hq.mp3"]; // La Bamba y La Guacamaya
+const pista = src => {
+  const p = { a:new Audio(), v:0, intento:0, falla:false };
+  p.a.preload = "none"; p.a.src = src; p.a.volume = 0;
+  return p;
+};
+const espera = pista(lista[0]), mariachi = pista(MARIACHI);
+let turno = 0, fallas = 0, mariachiListo = false, mariachiEmpezo = false;
+
+function siguiente() {
+  turno = (turno + 1) % lista.length;
+  espera.a.src = lista[turno]; espera.intento = 0;
+}
+espera.a.onended = siguiente;
+espera.a.onplaying = () => { fallas = 0; espera.falla = false; };
+espera.a.onerror = () => { if (++fallas < lista.length) siguiente(); else espera.falla = true; };
+mariachi.a.onended = () => mariachiListo = true;
+mariachi.a.onerror = () => { mariachi.falla = true; mariachiListo = true; };
+
+// Sube o baja el volumen poco a poco; pausa al llegar a cero
+function mezclar(p, meta, paso) {
+  p.v = meta > p.v ? Math.min(meta, p.v + paso) : Math.max(meta, p.v - paso);
+  p.a.volume = p.v;
+  if (meta > 0 && p.a.paused && !p.falla && Date.now() - p.intento > 1500) {
+    p.intento = Date.now(); p.a.play().catch(() => {});
+  }
+  if (meta === 0 && p.v === 0 && !p.a.paused) p.a.pause();
+}
+function musica(e) {
+  const fiesta = e.fase === "fiesta";
+  if (!fiesta && mariachiEmpezo) mariachiEmpezo = mariachiListo = false;
+  const tocaMariachi = conSonido && fiesta && !mariachiListo;
+  if (tocaMariachi && !mariachiEmpezo) {
+    mariachiEmpezo = true; mariachi.v = 1; mariachi.intento = 0;
+    try { mariachi.a.currentTime = 3; } catch {}              // la grabación empieza con 3 s de calle
+  }
+  const tocaEspera = conSonido && !tocaMariachi && (fiesta || e.falta > 11500);
+  mezclar(mariachi, tocaMariachi ? 1 : 0, .1);
+  mezclar(espera, tocaEspera ? .8 : 0, tocaEspera ? .03 : .06);
 }
 
 /* ---------- Escena ---------- */
@@ -343,7 +393,24 @@ $("b-sonido").onclick = () => {
   conSonido = !conSonido;
   $("b-sonido").textContent = conSonido ? "Silenciar" : "Activar sonido";
   $("b-sonido").setAttribute("aria-pressed", conSonido);
-  if (conSonido) campana();
+  if (conSonido) {
+    // Los navegadores solo dejan sonar lo que se prepara con un clic
+    mariachi.a.preload = "auto"; mariachi.falla = espera.falla = false; fallas = 0; mariachiListo = false;
+    if (mariachi.a.error) mariachi.a.load();
+    if (estado().fase !== "fiesta") mariachi.a.play().then(() => { if (!mariachiEmpezo) mariachi.a.pause(); }).catch(() => {});
+  }
+  actualizar();
+};
+$("b-canciones").onclick = () => $("archivos").click();
+$("archivos").onchange = ev => {
+  const f = [...ev.target.files];
+  if (!f.length) return;
+  lista.forEach(u => u.startsWith("blob:") && URL.revokeObjectURL(u));
+  lista = f.map(x => URL.createObjectURL(x));                  // se quedan en este aparato, no se suben
+  turno = fallas = 0; espera.falla = false; espera.intento = 0; espera.a.src = lista[0];
+  $("b-canciones").textContent = f.length === 1 ? "1 canción tuya" : `${f.length} canciones tuyas`;
+  ev.target.value = "";
+  if (!conSonido) $("b-sonido").click(); else actualizar();
 };
 $("b-pantalla").onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
