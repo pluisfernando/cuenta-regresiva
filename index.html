@@ -33,14 +33,16 @@
   .controles { position:fixed; z-index:3; inset:auto 0 0; padding:14px; display:flex; flex-wrap:wrap; gap:10px; justify-content:center; transition:opacity .4s; }
   .quieto .controles:not(:focus-within) { opacity:0; }
   .quieto { cursor:none; }
-  button { font:600 1rem Hanken, system-ui, sans-serif; color:var(--crema); background:#071f33e0; border:1px solid #ffffff55; border-radius:999px; min-height:44px; padding:8px 20px; cursor:pointer; }
+  button { position:relative; display:grid; place-items:center; width:50px; height:50px; padding:0; color:var(--crema); background:#071f33d9; border:1px solid #ffffff55; border-radius:50%; cursor:pointer; }
+  button svg { width:25px; height:25px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  button .lleno { fill:currentColor; }
+  button b { position:absolute; top:-5px; right:-5px; min-width:21px; height:21px; padding:0 5px; border-radius:11px; background:var(--uva); color:#12301f; font:700 13px/21px Hanken, system-ui, sans-serif; }
   button:hover { background:#123c57; }
   :focus-visible { outline:3px solid var(--ambar); outline-offset:3px; }
   @media (max-width:640px) and (orientation:portrait) {
     main { padding-bottom:36vh; }
     .cuenta { display:grid; grid-template-columns:1fr 1fr; gap:2.4vh 34px; }
     .numero { font-size:min(25vw,13vh); }
-    button { padding:8px 14px; font-size:.95rem; }
   }
   @media (prefers-reduced-motion:reduce) { .uva.turno { animation:none; } }
 </style>
@@ -64,11 +66,11 @@
 </main>
 
 <div class="controles">
-  <button id="b-sonido" type="button" aria-pressed="false">Activar sonido</button>
-  <button id="b-canciones" type="button">Poner mis canciones</button>
+  <button id="b-sonido" type="button"></button>
+  <button id="b-canciones" type="button"></button>
   <input id="archivos" type="file" accept="audio/*" multiple hidden>
-  <button id="b-pantalla" type="button">Pantalla completa</button>
-  <button id="b-ensayo" type="button">Ver cómo será</button>
+  <button id="b-pantalla" type="button"></button>
+  <button id="b-ensayo" type="button"></button>
 </div>
 
 <script>
@@ -387,12 +389,32 @@ function cuadro(t) {
 }
 
 /* ---------- Controles ---------- */
+const BOCINA = '<path class="lleno" d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z"/>';
+const ICONOS = {
+  mudo: BOCINA + '<path d="M16 9.500l5 5M21 9.500l-5 5"/>',
+  sonando: BOCINA + '<path d="M15.500 9.200a4 4 0 0 1 0 5.600M18.300 6.500a7.800 7.800 0 0 1 0 11"/>',
+  nota: '<path d="M9 17.500V5.500l10-2v12"/><ellipse class="lleno" cx="6.500" cy="17.500" rx="2.500" ry="2.100"/><ellipse class="lleno" cx="16.500" cy="15.500" rx="2.500" ry="2.100"/>',
+  ampliar: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  reducir: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>',
+  cohete: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.600 5.600l2.900 2.900M15.500 15.500l2.900 2.900M18.400 5.600l-2.900 2.900M8.500 15.500l-2.900 2.900"/><circle class="lleno" cx="12" cy="12" r="1"/>',
+  regresar: '<path d="M9 6l-5 5 5 5M4 11h10a5 5 0 0 1 0 10h-2"/>'
+};
+// El texto queda como aviso al pasar el mouse y para lectores de pantalla
+function boton(id, icono, texto, cuantas) {
+  const b = $(id);
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[icono]}</svg>` + (cuantas ? `<b aria-hidden="true">${cuantas}</b>` : "");
+  b.title = texto; b.setAttribute("aria-label", texto);
+}
+boton("b-sonido", "mudo", "Activar sonido");
+boton("b-canciones", "nota", "Poner mis canciones");
+boton("b-pantalla", "ampliar", "Pantalla completa");
+boton("b-ensayo", "cohete", "Ver cómo será");
+
 $("b-sonido").onclick = () => {
   audio ??= new (window.AudioContext || window.webkitAudioContext)();
   audio.resume();
   conSonido = !conSonido;
-  $("b-sonido").textContent = conSonido ? "Silenciar" : "Activar sonido";
-  $("b-sonido").setAttribute("aria-pressed", conSonido);
+  boton("b-sonido", conSonido ? "sonando" : "mudo", conSonido ? "Silenciar" : "Activar sonido");
   if (conSonido) {
     // Los navegadores solo dejan sonar lo que se prepara con un clic
     mariachi.a.preload = "auto"; mariachi.falla = espera.falla = false; fallas = 0; mariachiListo = false;
@@ -408,7 +430,7 @@ $("archivos").onchange = ev => {
   lista.forEach(u => u.startsWith("blob:") && URL.revokeObjectURL(u));
   lista = f.map(x => URL.createObjectURL(x));                  // se quedan en este aparato, no se suben
   turno = fallas = 0; espera.falla = false; espera.intento = 0; espera.a.src = lista[0];
-  $("b-canciones").textContent = f.length === 1 ? "1 canción tuya" : `${f.length} canciones tuyas`;
+  boton("b-canciones", "nota", f.length === 1 ? "Suena 1 canción tuya; toca para cambiarla" : `Suenan ${f.length} canciones tuyas; toca para cambiarlas`, f.length);
   ev.target.value = "";
   if (!conSonido) $("b-sonido").click(); else actualizar();
 };
@@ -418,18 +440,18 @@ $("b-pantalla").onclick = () => {
 };
 if (!document.documentElement.requestFullscreen) $("b-pantalla").hidden = true;
 document.addEventListener("fullscreenchange", () =>
-  $("b-pantalla").textContent = document.fullscreenElement ? "Salir de pantalla completa" : "Pantalla completa");
+  document.fullscreenElement ? boton("b-pantalla", "reducir", "Salir de pantalla completa") : boton("b-pantalla", "ampliar", "Pantalla completa"));
 
 function terminarEnsayo() {
   ensayo = false; desfase = 0; ultimaUva = 0;
-  $("b-ensayo").textContent = "Ver cómo será";
+  boton("b-ensayo", "cohete", "Ver cómo será");
   actualizar();
 }
 $("b-ensayo").onclick = () => {
   if (ensayo) return terminarEnsayo();
   ensayo = true; ultimaUva = 0;
   desfase = new Date(new Date().getFullYear() + 1, 0, 1).getTime() - 13000 - Date.now();
-  $("b-ensayo").textContent = "Volver a la cuenta real";
+  boton("b-ensayo", "regresar", "Volver a la cuenta real");
   actualizar();
 };
 

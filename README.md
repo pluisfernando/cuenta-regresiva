@@ -6,14 +6,14 @@ Página para proyectar la noche del 31 de diciembre: https://pluisfernando.githu
 
 - Cuenta días, horas, minutos y segundos; en el último minuto muestra un solo número gigante.
 - A medianoche lanza fuegos artificiales, toca un mariachi y marca 12 campanadas, una por cada uva.
-- Pone música mexicana durante la espera; con «Poner mis canciones» puedes usar las tuyas, que se quedan en tu aparato.
+- Pone música mexicana durante la espera; con el botón de la nota musical puedes usar las tuyas, que se quedan en tu aparato.
 - El 2 de enero empieza sola la cuenta del año siguiente.
-- El botón «Ver cómo será» muestra el final sin esperar al 31.
+- El botón del fuego artificial («Ver cómo será») muestra el final sin esperar al 31.
 
 ## Cómo usarla
 
 1. Abre la página en la tele, la computadora o el celular.
-2. Activa el sonido y la pantalla completa.
+2. Activa el sonido con la bocina y la pantalla completa con las cuatro esquinas.
 3. Revisa que la hora del aparato sea correcta: la cuenta se guía por ella.
 
 ## Música
